@@ -4,25 +4,48 @@
 import "dotenv/config";
 
 import Fastify from "fastify";
+import {
+  serializerCompiler,
+  validatorCompiler,
+} from "fastify-type-provider-zod";
+import { ZodTypeProvider } from "fastify-type-provider-zod";
+import { z } from "zod";
 
-const fastify = Fastify({
+const app = Fastify({
   logger: true,
 });
 // CommonJs
 // const fastify = require('fastify')({
 //   logger: true
 // })
+app.setValidatorCompiler(validatorCompiler);
+app.setSerializerCompiler(serializerCompiler);
 
-// Declare a route
-fastify.get("/", function (request, reply) {
-  reply.send({ hello: "world" });
+app.withTypeProvider<ZodTypeProvider>().route({
+  method: "GET",
+  url: "/",
+  schema: {
+    response: {
+      200: z.object({
+        hello: z.string(),
+      }),
+    },
+  },
+  handler: function (request, reply) {
+    reply.send({ hello: "world" });
+  },
 });
 
+// Declare a route
+// app.get("/", function (request, reply) {
+//   reply.send({ hello: "world" });
+// });
+
 // Run the server!
-fastify.listen(
+app.listen(
   { port: Number(process.env.PORT) || 3000 },
   (err, address: string) => {
-    if (err) fastify.log.error(err);
-    fastify.log.info(`server is running on ${address}`);
+    if (err) app.log.error(err);
+    app.log.info(`server is running on ${address}`);
   },
 );
